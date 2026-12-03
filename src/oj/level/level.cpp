@@ -145,6 +145,7 @@ int Level::playScene (const char* file) {
  * Perform timing calculations.
  */
 void Level::timeCalcs () {
+	unsigned int previousTicks = ticks;
 
 	// Calculate smoothed fps
 	smoothfps = smoothfps + 1.0f -
@@ -183,6 +184,9 @@ void Level::timeCalcs () {
 		ticks = globalTicks - tickOffset;
 
 	}
+
+	// Keep the remaining level time fixed while the ending sequence runs.
+	if (stage == LS_END) endTime += ticks - previousTicks;
 
 }
 
