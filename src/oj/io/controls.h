@@ -95,6 +95,7 @@ class Controls {
 
 			unsigned int time; ///< The time from which the control will respond to being pressed
 			bool         state; ///< Whether or not the control is being used
+			bool         waitForRelease; ///< Whether a one-shot control must be released before responding again
 
 		} ControlState;
 
@@ -112,6 +113,7 @@ class Controls {
 		int wheelDown; ///< How many times the wheel has been scrolled downwards
 
 		void setCursor (int x, int y, bool pressed);
+		bool sharesPressedInput (int first, int second);
 
 	public:
 		Controls ();

@@ -262,6 +262,7 @@ Controls::Controls () {
 
 		controlstates[count].time = 0;
 		controlstates[count].state = false;
+		controlstates[count].waitForRelease = false;
 
 	}
 
@@ -613,12 +614,23 @@ int Controls::update (SDL_Event *event, LoopType type) {
 void Controls::loop () {
 
 	int count;
+	bool pressed;
 
 	// Apply controls to universal control tracking
-	for (count = 0; count < CONTROLS; count++)
-		controlstates[count].state = (controlstates[count].time < globalTicks) &&
-			(keys[count].pressed || buttons[count].pressed ||
-			axes[count].pressed || hats[count].pressed);
+	for (count = 0; count < CONTROLS; count++) {
+
+		pressed = keys[count].pressed || buttons[count].pressed ||
+			axes[count].pressed || hats[count].pressed;
+
+		if (controlstates[count].waitForRelease && !pressed) {
+			controlstates[count].waitForRelease = false;
+			controlstates[count].time = 0;
+		}
+
+		controlstates[count].state = !controlstates[count].waitForRelease &&
+			(controlstates[count].time < globalTicks) && pressed;
+
+	}
 
 	if (wheelUp) {
 
@@ -659,13 +671,56 @@ bool Controls::getState (int control) {
  * @return True if the control was being used
  */
 bool Controls::release (int control) {
+	int count;
 
 	if (!controlstates[control].state) return false;
 
-	controlstates[control].time = globalTicks + T_KEY;
-	controlstates[control].state = false;
+	if ((control == C_ENTER) || (control == C_ESCAPE) ||
+		(control == C_YES) || (control == C_NO)) {
+
+		for (count = 0; count < CONTROLS; count++)
+			if (((count == control) || sharesPressedInput(control, count)) &&
+				((count == C_ENTER) || (count == C_ESCAPE) ||
+				(count == C_YES) || (count == C_NO))) {
+
+				controlstates[count].waitForRelease = true;
+				controlstates[count].time = 0;
+				controlstates[count].state = false;
+
+			}
+
+	} else {
+
+		controlstates[control].time = globalTicks + T_KEY;
+		controlstates[control].state = false;
+
+	}
 
 	return true;
+
+}
+
+
+/**
+ * Determine whether two controls share a currently pressed physical input.
+ *
+ * @param first The first control
+ * @param second The second control
+ *
+ * @return True if the controls share a pressed input
+ */
+bool Controls::sharesPressedInput (int first, int second) {
+
+	return (keys[first].pressed && keys[second].pressed &&
+		(keys[first].key == keys[second].key)) ||
+		(buttons[first].pressed && buttons[second].pressed &&
+		(buttons[first].button == buttons[second].button)) ||
+		(axes[first].pressed && axes[second].pressed &&
+		(axes[first].axis == axes[second].axis) &&
+		(axes[first].direction == axes[second].direction)) ||
+		(hats[first].pressed && hats[second].pressed &&
+		(hats[first].hat == hats[second].hat) &&
+		(hats[first].direction == hats[second].direction));
 
 }
 
